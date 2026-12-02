@@ -214,14 +214,63 @@
   if (sec) { new MutationObserver(function () { sec.classList.contains("active") ? start() : stop(); }).observe(sec, { attributes: true, attributeFilter: ["class"] }); if (sec.classList.contains("active")) start(); }
 })();
 
-// 마지막 장(2학년 제목)에서 다음으로 넘기면 2학년 데이터 과학 발표 자료(마루 이야기)로 간다.
+// 한 링크로 이어서 발표: 마지막 장(2학년 제목)에서 → 를 누르면 같은 화면 위에 2학년 데이터 과학 수면 팀 사례 덱(짧은 판)이 열리고,
+// 그 덱의 첫 장 첫 단계에서 ← 를 누르면 이 덱의 마지막 장으로 돌아온다(2026-12-03 사용자 지시 "한 링크에서 앞뒤로 붙여주세요").
+// 두 덱이 같은 출처(greatsong.github.io)라 iframe 안의 덱(window.DECK)을 직접 읽고 키를 넘긴다. 출처가 다르면(파일로 열기 등) 예전처럼 그 주소로 이동.
 (function () {
-  var NEXT = "https://greatsong.github.io/ai-ta-project-assessment/?case=yeppi&short#/1", last = document.getElementById("vS2"); if (!last) return;
+  var FULL = "https://greatsong.github.io/ai-ta-project-assessment/?case=yeppi&short#/1";
+  var last = document.getElementById("vS2"); if (!last) return;
+  var same = /\.github\.io$/.test(location.hostname) || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  var SRC = "/ai-ta-project-assessment/?case=yeppi&short#/1";
+  var root = document.documentElement, fr = null, ready = false, on = false, startX = null;
   function here() { return last.classList.contains("active"); }
-  function go() { location.href = NEXT; }
+  function W() { try { return fr && fr.contentWindow; } catch (e) { return null; } }
+  function D() { try { return W().DECK || null; } catch (e) { return null; } }
+  function atStart() { var d = D(); if (!d) return false; var c = d.cur(); return c.pos === 0 && c.step === 0; }
+  function overlay(doc) { return !!doc.querySelector("#zoom.on, #overview.on"); }
+  function make() {
+    if (fr || !same) return;
+    fr = document.createElement("iframe"); fr.id = "part2"; fr.title = "2학년 데이터 과학 · 수면 팀 사례";
+    fr.allow = "autoplay; fullscreen"; fr.setAttribute("allowfullscreen", ""); fr.src = SRC;
+    fr.addEventListener("load", function () {
+      var doc; try { doc = fr.contentDocument; } catch (e) { doc = null; }
+      if (!doc || !D()) { same = false; fr.remove(); fr = null; if (on) location.href = FULL; return; }
+      ready = true;
+      // 둘째 덱 첫 장 첫 단계에서 ← · PageUp · Backspace → 이 덱으로 돌아옴. F는 바깥(이 페이지)을 전체 화면으로 해 두 덱 모두 그대로 유지
+      doc.addEventListener("keydown", function (e) {
+        if (!on) return; var k = e.key;
+        if ((k === "ArrowLeft" || k === "PageUp" || k === "Backspace") && atStart() && !overlay(doc)) { e.preventDefault(); e.stopImmediatePropagation(); leave(); }
+        else if (k === "f" || k === "F" || k === "ㄹ") { e.preventDefault(); e.stopImmediatePropagation(); fs(); }
+      }, true);
+      doc.addEventListener("touchstart", function (e) { startX = atStart() ? e.touches[0].clientX : null; }, { passive: true, capture: true });
+      doc.addEventListener("touchend", function (e) { if (on && startX !== null && e.changedTouches[0].clientX - startX > 50) leave(); startX = null; }, { passive: true, capture: true });
+      if (on) begin();
+    });
+    document.body.appendChild(fr);
+  }
+  function fs() { if (!document.fullscreenElement) root.requestFullscreen().catch(function () {}); else document.exitFullscreen(); }
+  function begin() { var d = D(); if (d) d.goPos(0, 0); try { W().focus(); } catch (e) {} }
+  function enter() {
+    if (!same) { location.href = FULL; return; }
+    on = true; root.classList.add("p2"); make(); if (ready) begin();
+  }
+  function leave() { on = false; root.classList.remove("p2"); try { var a = W().OUTRO; if (a) a.audio.pause(); } catch (e) {} window.focus(); }
+  // 마지막 장에 오면 둘째 덱을 미리 불러 둔다(넘길 때 바로 뜨게)
+  new MutationObserver(function () { if (here()) make(); }).observe(last, { attributes: true, attributeFilter: ["class"] });
+  if (here()) make();
   addEventListener("keydown", function (e) {
+    if (on) {   // 둘째 덱이 떠 있는데 키가 이 페이지로 왔으면(포커스를 놓친 경우) 그 덱으로 넘긴다
+      e.preventDefault(); e.stopImmediatePropagation();
+      try { W().focus(); fr.contentDocument.dispatchEvent(new KeyboardEvent("keydown", { key: e.key, bubbles: true, cancelable: true })); } catch (x) {}
+      return;
+    }
     if (!here()) return; var lv = document.getElementById("vpLive"); if (lv && lv.classList.contains("open")) return;
-    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); go(); }
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopImmediatePropagation(); enter(); }
   }, true);
-  var nr = document.querySelector('#nav [data-go="1"]'); if (nr) nr.addEventListener("click", function (e) { if (here()) { e.stopImmediatePropagation(); go(); } }, true);
+  var nr = document.querySelector('#nav [data-go="1"]'); if (nr) nr.addEventListener("click", function (e) { if (here()) { e.stopImmediatePropagation(); enter(); } }, true);
+  var nd = last.querySelector(".nextdeck"); if (nd) nd.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); enter(); });
+  // 휴대폰: 마지막 장에서 왼쪽으로 밀면 둘째 덱으로
+  var sx0 = null;
+  addEventListener("touchstart", function (e) { sx0 = here() && !on ? e.touches[0].clientX : null; }, { passive: true });
+  addEventListener("touchend", function (e) { if (sx0 !== null && here() && !on && e.changedTouches[0].clientX - sx0 < -50) enter(); sx0 = null; }, { passive: true });
 })();
