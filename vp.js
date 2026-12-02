@@ -110,98 +110,107 @@
   document.querySelectorAll("#vDemo, #vDemo .pane").forEach(function (el) { obs.observe(el, { attributes: true, attributeFilter: ["class"] }); });
 })();
 
-// 2학년 제목 장 · 학생 노트북 화면: 작은 신경망(2→28→28→3)이 세 갈래 나선 자료를 실시간으로 학습하며
-// 분류 경계 · 정확도 · 손실 곡선을 그린다. 그 장이 열려 있는 동안만 돈다. 정확도가 높아지면 잠시 뒤 새 자료로 다시 시작.
+// 2학년 제목 장 · 학생 노트북 화면: k-평균 군집이 실시간으로 돌고(중심이 평균으로 옮겨 가며 영역이 바뀜),
+// 오른쪽 아래에는 실습실에서 학생이 그린 랜덤 포레스트 깊이별 F1(실제 값)을 네온 선으로 그린다. 그 장이 열려 있는 동안만 돈다.
 (function () {
   var cv = document.querySelector("canvas.mlviz"); if (!cv) return;
   var sec = cv.closest(".slide"), g = cv.getContext("2d"), W = cv.width, H = cv.height;
-  var K = 3, N = 110, HD = 28, X, Y, P, M, V, G, step, epoch, losses, hold, running = false;
-  var COL = [[255, 72, 140], [64, 170, 255], [255, 205, 60]], BG = [8, 12, 28];
-  var VX = 1.12 * W / H, VY = 1.12;
+  var PAL = [[255, 72, 140], [56, 170, 255], [255, 205, 60], [52, 211, 153], [167, 139, 250]], BG = [7, 10, 24], GRAY = [150, 160, 185];
+  var K = 5, pts, cent, from, assign, iter, changed, hold, stage, st, trails, running = false, frame = 0;
+  // 랜덤 포레스트 깊이별 F1 · 데이터 과학 실습실 학생 질문에서 나온 결과(깊이 15 · 20의 시험용 값은 그래프에서 읽음)
+  var RF = { d: [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 15, 20], tr: [.183, .193, .197, .217, .231, .268, .308, .364, .554, .801, .959, .99], te: [.155, .17, .177, .198, .201, .232, .239, .256, .297, .252, .128, .135] };
   function randn() { var u = 1 - Math.random(), v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-  function makeData() { X = []; Y = []; var rot = Math.random() * 6.28; for (var k = 0; k < K; k++) for (var i = 0; i < N; i++) { var r = i / N * 0.95 + 0.05, t = rot + k * 4.19 + r * 4.4 + randn() * 0.2; X.push(r * Math.sin(t), r * Math.cos(t)); Y.push(k); } }
-  function w(n, fan) { var a = new Float32Array(n); for (var i = 0; i < n; i++) a[i] = randn() * Math.sqrt(2 / fan); return a; }
-  function init() {
-    makeData();
-    P = { W1: w(2 * HD, 2), b1: new Float32Array(HD), W2: w(HD * HD, HD), b2: new Float32Array(HD), W3: w(HD * K, HD), b3: new Float32Array(K) };
-    M = {}; V = {}; G = {}; for (var k in P) { M[k] = new Float32Array(P[k].length); V[k] = new Float32Array(P[k].length); G[k] = new Float32Array(P[k].length); }
-    step = 0; epoch = 0; losses = []; hold = 0;
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function ease(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+  function gen() {
+    pts = []; var cs = [];
+    while (cs.length < K) { var c = [90 + Math.random() * (W - 520), 150 + Math.random() * (H - 260)], ok = cs.every(function (q) { return Math.hypot(q[0] - c[0], q[1] - c[1]) > 210; }); if (ok) cs.push(c); }
+    cs.forEach(function (c) { var n = 55 + Math.floor(Math.random() * 30), s = 45 + Math.random() * 30; for (var i = 0; i < n; i++) pts.push({ x: c[0] + randn() * s, y: c[1] + randn() * s, a: -1, col: GRAY.slice(), c0: GRAY.slice() }); });
+    for (var i = 0; i < 40; i++) pts.push({ x: 60 + Math.random() * (W - 120), y: 120 + Math.random() * (H - 180), a: -1, col: GRAY.slice(), c0: GRAY.slice() });
+    var pick = pts.slice().sort(function () { return Math.random() - .5; }).slice(0, K);
+    cent = pick.map(function (p) { return { x: p.x, y: p.y }; }); from = cent.map(function (c) { return { x: c.x, y: c.y }; });
+    trails = cent.map(function (c) { return [[c.x, c.y]]; }); iter = 0; changed = pts.length; hold = 0; stage = "assign"; st = performance.now();
   }
-  var h1 = new Float32Array(HD), h2 = new Float32Array(HD), o = new Float32Array(K), d3 = new Float32Array(K), d2 = new Float32Array(HD), d1 = new Float32Array(HD);
-  function forward(x0, x1) {
-    var j, i, c, s;
-    for (j = 0; j < HD; j++) { s = P.b1[j] + x0 * P.W1[j] + x1 * P.W1[HD + j]; h1[j] = s > 0 ? s : 0; }
-    for (j = 0; j < HD; j++) { s = P.b2[j]; for (i = 0; i < HD; i++) s += h1[i] * P.W2[i * HD + j]; h2[j] = s > 0 ? s : 0; }
-    var mx = -1e9; for (c = 0; c < K; c++) { s = P.b3[c]; for (i = 0; i < HD; i++) s += h2[i] * P.W3[i * K + c]; o[c] = s; if (s > mx) mx = s; }
-    var z = 0; for (c = 0; c < K; c++) { o[c] = Math.exp(o[c] - mx); z += o[c]; } for (c = 0; c < K; c++) o[c] /= z;
+  function assignStep() {
+    changed = 0;
+    pts.forEach(function (p) { var b = 0, bd = 1e18; cent.forEach(function (c, k) { var d = (p.x - c.x) * (p.x - c.x) + (p.y - c.y) * (p.y - c.y); if (d < bd) { bd = d; b = k; } }); if (b !== p.a) { changed++; p.a = b; } p.c0 = p.col.slice(); });
+    iter++;
   }
-  function train() {
-    var k, i, j, c, n = Y.length, L = 0, ok = 0;
-    for (k in G) G[k].fill(0);
-    for (var s = 0; s < n; s++) {
-      var x0 = X[2 * s], x1 = X[2 * s + 1], y = Y[s]; forward(x0, x1); L -= Math.log(o[y] + 1e-9);
-      var b = 0; for (c = 1; c < K; c++) if (o[c] > o[b]) b = c; if (b === y) ok++;
-      for (c = 0; c < K; c++) d3[c] = (o[c] - (c === y ? 1 : 0)) / n;
-      for (i = 0; i < HD; i++) { var sum = 0; for (c = 0; c < K; c++) { G.W3[i * K + c] += h2[i] * d3[c]; sum += P.W3[i * K + c] * d3[c]; } d2[i] = h2[i] > 0 ? sum : 0; }
-      for (c = 0; c < K; c++) G.b3[c] += d3[c];
-      for (i = 0; i < HD; i++) { var sm = 0; for (j = 0; j < HD; j++) { G.W2[i * HD + j] += h1[i] * d2[j]; sm += P.W2[i * HD + j] * d2[j]; } d1[i] = h1[i] > 0 ? sm : 0; }
-      for (j = 0; j < HD; j++) { G.b2[j] += d2[j]; G.b1[j] += d1[j]; G.W1[j] += x0 * d1[j]; G.W1[HD + j] += x1 * d1[j]; }
-    }
-    step++; var lr = 0.008, c1 = 1 - Math.pow(0.9, step), c2 = 1 - Math.pow(0.999, step);
-    for (k in P) { var p = P[k], gg = G[k], m = M[k], v = V[k]; for (i = 0; i < p.length; i++) { var gi = gg[i]; m[i] = 0.9 * m[i] + 0.1 * gi; v[i] = 0.999 * v[i] + 0.001 * gi * gi; p[i] -= lr * (m[i] / c1) / (Math.sqrt(v[i] / c2) + 1e-8); } }
-    epoch++; return [L / n, ok / n];
+  function updateStep() {
+    from = cent.map(function (c) { return { x: c.x, y: c.y }; });
+    cent = cent.map(function (c, k) { var sx = 0, sy = 0, n = 0; pts.forEach(function (p) { if (p.a === k) { sx += p.x; sy += p.y; n++; } }); return n ? { x: sx / n, y: sy / n } : c; });
+    cent.forEach(function (c, k) { trails[k].push([c.x, c.y]); });
   }
-  var GW = 160, GH = 100, off = document.createElement("canvas"); off.width = GW; off.height = GH;
+  function curCent(t) { return cent.map(function (c, k) { return { x: lerp(from[k].x, c.x, t), y: lerp(from[k].y, c.y, t) }; }); }
+  var GW = 150, GH = 94, off = document.createElement("canvas"); off.width = GW; off.height = GH;
   var og = off.getContext("2d"), img = og.createImageData(GW, GH);
-  function field() {
+  function field(cc) {
     for (var yy = 0; yy < GH; yy++) for (var xx = 0; xx < GW; xx++) {
-      forward((xx / (GW - 1) * 2 - 1) * VX, (1 - yy / (GH - 1) * 2) * VY);
-      var mx = Math.max(o[0], o[1], o[2]), br = 0.16 + 0.62 * mx * mx, q = (yy * GW + xx) * 4;
-      for (var ch = 0; ch < 3; ch++) { var col = o[0] * COL[0][ch] + o[1] * COL[1][ch] + o[2] * COL[2][ch]; img.data[q + ch] = BG[ch] * (1 - br) + col * br; }
+      var X = (xx + .5) / GW * W, Y = (yy + .5) / GH * H, b = 0, d1 = 1e9, d2 = 1e9;
+      for (var k = 0; k < K; k++) { var d = Math.hypot(X - cc[k].x, Y - cc[k].y); if (d < d1) { d2 = d1; d1 = d; b = k; } else if (d < d2) d2 = d; }
+      var br = .13 + .32 * Math.exp(-d1 / 230), edge = Math.min(1, (d2 - d1) / 14), q = (yy * GW + xx) * 4;
+      for (var ch = 0; ch < 3; ch++) img.data[q + ch] = (BG[ch] * (1 - br) + PAL[b][ch] * br) * (.55 + .45 * edge);
       img.data[q + 3] = 255;
     }
     og.putImageData(img, 0, 0);
   }
-  function px(x) { return (x / VX * 0.5 + 0.5) * W; } function py(y) { return (0.5 - y / VY * 0.5) * H; }
-  var acc = 0, loss = 0;
-  function draw() {
+  function rfInset(prog) {
+    var x0 = W - 420, y0 = H - 262, w = 396, h = 240, px = function (d) { return x0 + 46 + (w - 66) * (d - 1) / 19; }, py = function (v) { return y0 + h - 34 - (h - 84) * v; };
+    g.fillStyle = "rgba(5,8,20,.82)"; g.strokeStyle = "rgba(255,255,255,.22)"; g.lineWidth = 1.5; g.beginPath(); g.roundRect ? g.roundRect(x0, y0, w, h, 14) : g.rect(x0, y0, w, h); g.fill(); g.stroke();
+    g.fillStyle = "#e2e8f0"; g.font = "800 20px Pretendard, sans-serif"; g.fillText("랜덤 포레스트 · 나무 깊이별 F1", x0 + 16, y0 + 30);
+    g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 1; [0, .5, 1].forEach(function (v) { g.beginPath(); g.moveTo(px(1), py(v)); g.lineTo(px(20), py(v)); g.stroke(); });
+    g.fillStyle = "rgba(203,213,225,.7)"; g.font = "600 14px Pretendard, sans-serif"; g.fillText("깊이 1", px(1) - 10, y0 + h - 12); g.fillText("10", px(10) - 8, y0 + h - 12); g.fillText("20", px(20) - 8, y0 + h - 12);
+    var n = RF.d.length, upto = prog * (n - 1);
+    [["tr", "#38bdf8", "학습용"], ["te", "#f472b6", "시험용"]].forEach(function (L, li) {
+      g.beginPath(); for (var i = 0; i <= Math.min(n - 1, Math.ceil(upto)); i++) { var f = Math.min(1, upto - i + 1), x = px(RF.d[i]), y = py(RF[L[0]][i]);
+        if (i && f < 1) { x = lerp(px(RF.d[i - 1]), x, f); y = lerp(py(RF[L[0]][i - 1]), y, f); } i ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.strokeStyle = L[1]; g.lineWidth = 4; g.shadowColor = L[1]; g.shadowBlur = 14; g.stroke(); g.shadowBlur = 0;
+      g.fillStyle = L[1]; g.font = "800 16px Pretendard, sans-serif"; g.fillText("● " + L[2], x0 + w - 150 + li * 72, y0 + 30);
+    });
+    if (upto >= 8) { var x10 = px(10), y10 = py(.297); g.fillStyle = "#fde68a"; g.shadowColor = "#fde68a"; g.shadowBlur = 16; g.beginPath(); g.arc(x10, y10, 7, 0, 6.2832); g.fill(); g.shadowBlur = 0;
+      g.font = "800 15px Pretendard, sans-serif"; g.fillText("시험용 최고", x10 - 36, y10 - 14); }
+    if (upto >= 10) { g.fillStyle = "rgba(244,114,182,.95)"; g.font = "800 17px Pretendard, sans-serif"; g.fillText("과대적합!", px(15) - 30, py(.6)); }
+  }
+  function draw(now) {
+    var dt = now - st, t = 1, cc;
+    if (stage === "move") t = ease(Math.min(1, dt / 650));
+    cc = curCent(t);
+    if (frame++ % 2 === 0 || stage === "move") field(cc);
     g.imageSmoothingEnabled = true; g.drawImage(off, 0, 0, W, H);
-    g.save(); g.globalAlpha = 0.12; g.strokeStyle = "#ffffff"; g.lineWidth = 1;
-    for (var gx = 1; gx < 8; gx++) { g.beginPath(); g.moveTo(gx * W / 8, 0); g.lineTo(gx * W / 8, H); g.stroke(); }
-    for (var gy = 1; gy < 5; gy++) { g.beginPath(); g.moveTo(0, gy * H / 5); g.lineTo(W, gy * H / 5); g.stroke(); }
-    g.restore();
-    for (var s = 0; s < Y.length; s++) {
-      var c = COL[Y[s]], x = px(X[2 * s]), y = py(X[2 * s + 1]);
-      g.shadowColor = "rgb(" + c + ")"; g.shadowBlur = 14; g.fillStyle = "rgb(" + c + ")";
-      g.beginPath(); g.arc(x, y, 7.5, 0, 6.2832); g.fill(); g.shadowBlur = 0; g.lineWidth = 2.2; g.strokeStyle = "rgba(255,255,255,.9)"; g.stroke();
-    }
-    g.fillStyle = "rgba(8,12,28,.62)"; g.fillRect(0, 0, W, 92);
-    g.fillStyle = "#fff"; g.font = "800 34px Pretendard, sans-serif"; g.fillText("신경망 분류 · 실시간 학습", 28, 50);
-    g.fillStyle = "rgba(226,232,240,.75)"; g.font = "600 21px Pretendard, sans-serif"; g.fillText("입력 2 → 은닉 28 → 28 → 출력 3 · ReLU · Adam", 30, 80);
-    g.textAlign = "right"; g.fillStyle = "#86efac"; g.font = "800 46px Pretendard, sans-serif"; g.fillText("정확도 " + Math.round(acc * 100) + "%", W - 28, 56);
-    g.fillStyle = "rgba(226,232,240,.8)"; g.font = "700 22px Pretendard, sans-serif"; g.fillText("epoch " + epoch, W - 30, 84); g.textAlign = "left";
-    var bx = W - 330, by = H - 150, bw = 300, bh = 120;
-    g.fillStyle = "rgba(8,12,28,.7)"; g.fillRect(bx, by, bw, bh); g.strokeStyle = "rgba(255,255,255,.25)"; g.strokeRect(bx, by, bw, bh);
-    g.fillStyle = "rgba(226,232,240,.85)"; g.font = "700 19px Pretendard, sans-serif"; g.fillText("loss " + loss.toFixed(3), bx + 12, by + 26);
-    if (losses.length > 1) { var mxl = Math.max.apply(null, losses), n = losses.length; g.beginPath();
-      for (var i = 0; i < n; i++) { var lx = bx + 12 + (bw - 24) * i / (n - 1), ly = by + bh - 12 - (bh - 46) * losses[i] / mxl; i ? g.lineTo(lx, ly) : g.moveTo(lx, ly); }
-      g.strokeStyle = "#f472b6"; g.lineWidth = 3; g.shadowColor = "#f472b6"; g.shadowBlur = 8; g.stroke(); g.shadowBlur = 0; }
+    var ct = stage === "assign" ? Math.min(1, dt / 420) : 1;
+    pts.forEach(function (p) {
+      var tg = p.a < 0 ? GRAY : PAL[p.a]; for (var ch = 0; ch < 3; ch++) p.col[ch] = lerp(p.c0[ch], tg[ch], ct);
+      var c = "rgb(" + (p.col[0] | 0) + "," + (p.col[1] | 0) + "," + (p.col[2] | 0) + ")";
+      g.shadowColor = c; g.shadowBlur = 10; g.fillStyle = c; g.beginPath(); g.arc(p.x, p.y, 6.5, 0, 6.2832); g.fill();
+    });
+    g.shadowBlur = 0;
+    trails.forEach(function (tr, k) { g.setLineDash([6, 8]); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 2.5; g.beginPath(); tr.forEach(function (q, i) { i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); }); g.lineTo(cc[k].x, cc[k].y); g.stroke(); g.setLineDash([]); });
+    cc.forEach(function (c, k) {
+      var pulse = 1 + .18 * Math.sin(now / 260 + k), col = "rgb(" + PAL[k] + ")";
+      g.shadowColor = col; g.shadowBlur = 26; g.fillStyle = col; g.beginPath(); g.arc(c.x, c.y, 15 * pulse, 0, 6.2832); g.fill(); g.shadowBlur = 0;
+      g.lineWidth = 4; g.strokeStyle = "#fff"; g.stroke();
+      g.strokeStyle = "rgba(255,255,255,.35)"; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, 28 * pulse, 0, 6.2832); g.stroke();
+    });
+    g.fillStyle = "rgba(5,8,20,.66)"; g.fillRect(0, 0, W, 92);
+    g.fillStyle = "#fff"; g.font = "800 34px Pretendard, sans-serif"; g.fillText("k-평균 군집 · 실시간", 28, 50);
+    g.fillStyle = "rgba(226,232,240,.75)"; g.font = "600 21px Pretendard, sans-serif"; g.fillText("가까운 중심에 배정 → 중심을 평균으로 이동 → 반복", 30, 80);
+    g.textAlign = "right"; g.fillStyle = changed ? "#fde68a" : "#86efac"; g.font = "800 42px Pretendard, sans-serif";
+    g.fillText(changed ? "반복 " + iter + " · 바뀐 점 " + changed : "수렴! 군집 " + K + "개", W - 28, 56);
+    g.fillStyle = "rgba(226,232,240,.8)"; g.font = "700 21px Pretendard, sans-serif"; g.fillText("점 " + pts.length + "개", W - 30, 84); g.textAlign = "left";
+    rfInset(Math.min(1, (now - rfStart) / 4200));
   }
-  var frame = 0;
-  function tick() {
+  var rfStart = 0;
+  function tick(now) {
     if (!running) return;
-    if (hold > 0) { if (--hold === 0) init(); }
-    else {
-      var r = train(); loss = r[0]; acc = r[1];
-      if (epoch % 3 === 0) { losses.push(loss); if (losses.length > 160) losses.shift(); }
-      if ((acc > 0.985 && epoch > 300) || epoch > 1500) hold = 200;
-    }
-    if (frame++ % 2 === 0) field();
-    draw(); requestAnimationFrame(tick);
+    var dt = now - st;
+    if (hold) { if (now > hold) { gen(); rfStart = now; } }
+    else if (stage === "assign" && dt > 700) { stage = "move"; st = now; updateStep(); }
+    else if (stage === "move" && dt > 1000) { if (changed === 0) hold = now + 3200; else { stage = "assign"; st = now; assignStep(); } }
+    draw(now); requestAnimationFrame(tick);
   }
-  function start() { if (running) return; running = true; if (!P || hold) init(); field(); requestAnimationFrame(tick); }
+  function start() { if (running) return; running = true; gen(); st = performance.now(); rfStart = st; assignStep(); requestAnimationFrame(tick); }
   function stop() { running = false; }
-  init(); for (var k = 0; k < 3; k++) train(); field(); draw();
+  gen(); assignStep(); draw(performance.now() + 5000);
   if (sec) { new MutationObserver(function () { sec.classList.contains("active") ? start() : stop(); }).observe(sec, { attributes: true, attributeFilter: ["class"] }); if (sec.classList.contains("active")) start(); }
 })();
 
