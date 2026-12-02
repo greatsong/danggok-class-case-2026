@@ -216,7 +216,7 @@
 
 // 마지막 장(2학년 제목)에서 다음으로 넘기면 2학년 데이터 과학 발표 자료(마루 이야기)로 간다.
 (function () {
-  var NEXT = "https://greatsong.github.io/ai-ta-project-assessment/#/2", last = document.getElementById("vS2"); if (!last) return;
+  var NEXT = "https://greatsong.github.io/ai-ta-project-assessment/?short#/1", last = document.getElementById("vS2"); if (!last) return;
   function here() { return last.classList.contains("active"); }
   function go() { location.href = NEXT; }
   addEventListener("keydown", function (e) {
