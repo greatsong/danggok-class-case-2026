@@ -18,6 +18,23 @@
   // 이 컴퓨터에서 연 덱(파일 · localhost)과 GitHub 페이지에서는 덱 안에 바로 띄운다.
   // 그 밖의 곳(claude.ai 아티팩트 등)은 다른 사이트를 덱 안에 넣을 수 없어, 스크린샷을 새 탭 링크로 바꾼다.
   var EMBED = location.protocol === "file:" || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || /\.github\.io$/.test(location.hostname);
+
+  // 제목 장의 노트북 화면: 그 장이 열려 있는 동안만 학생 작품을 실행한다(누르거나 키를 받지는 않음).
+  if (EMBED) document.querySelectorAll(".lapemb[data-src]").forEach(function (el) {
+    var d = D[el.dataset.src], sec = el.closest(".slide"), lf = null; if (!d || !sec) return;
+    function on() {
+      if (lf) return;
+      var W = el.clientWidth, H = el.clientHeight, c = d.crop, s = Math.max(W / c[2], H / c[3]);
+      lf = document.createElement("iframe"); lf.tabIndex = -1; lf.setAttribute("aria-hidden", "true"); lf.title = d.title;
+      lf.style.left = ((W - c[2] * s) / 2 - c[0] * s) + "px"; lf.style.top = ((H - c[3] * s) / 2 - c[1] * s) + "px"; lf.style.transform = "scale(" + s + ")";
+      lf.onload = function () { var f = lf; setTimeout(function () { if (f) f.classList.add("on"); }, 1800); };
+      lf.src = d.url; el.appendChild(lf);
+    }
+    function off() { if (lf) { lf.remove(); lf = null; } }
+    new MutationObserver(function () { if (sec.classList.contains("active")) on(); else off(); }).observe(sec, { attributes: true, attributeFilter: ["class"] });
+    if (sec.classList.contains("active")) on();
+  });
+
   if (!EMBED) {
     document.querySelectorAll("[data-demo]").forEach(function (b) {
       var d = D[b.dataset.demo]; if (!d) return;
