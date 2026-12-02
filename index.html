@@ -137,128 +137,29 @@ elif Line_distant*(17/2) &lt;= box_y &lt;= Line_distant*(19/2):
   <div class="stl" style="width:1040px">
     <span class="pill g rise"><img class="mong" src="assets/mong/doran.png" alt="">2학년 데이터 과학</span>
     <h2 class="rise" style="--d:.15;font-size:74px">AI 시대,<br><em class="blue">AI로 코딩하는 프로젝트</em>를<br><em class="grad">어떻게 평가</em>해야 할까?</h2>
-    <p class="lead rise" style="--d:.35">AI가 써 준 코드, 학생은 설명할 수 있을까</p>
+    <p class="lead rise" style="--d:.35">결과물 너머, 학생의 문제 해결 과정과 그 이유를 묻다</p>
   </div>
-  <div class="scene" style="width:720px;right:40px;top:150px">
-    <div class="laptop pop" style="--d:.3;left:100px;top:150px">
-      <div class="scr"><i style="--d:.8"><span class="k">import</span> pandas <span class="k">as</span> pd</i><i style="--d:1.1">df = pd.read_csv(<span class="s">'data.csv'</span>)</i><i style="--d:1.4">df = df.fillna(<span class="s">'KNN'</span>)</i><i style="--d:1.7">model = RandomForest()</i><i style="--d:2.0"># AI가 써 준 코드 ✨</i></div>
+  <div class="scene" style="width:760px;right:30px;top:120px">
+    <div class="laptop ml pop" style="--d:.3;left:60px;top:120px">
+      <div class="scr"><canvas class="mlviz" width="1200" height="750" aria-label="신경망이 세 집단을 나누는 경계를 실시간으로 학습하는 그래프"></canvas></div>
       <div class="base"></div>
     </div>
-    <img class="mong bob pop" style="--d:.5;position:absolute;left:560px;top:40px;height:130px" src="assets/mong/ttukttak.png" alt="">
-    <div class="bub o pop" style="--d:.9;left:170px;top:20px;--tx:330px">코드는 제가 써 드릴게요!</div>
-    <img class="mong bob pop" style="--d:.7;position:absolute;left:40px;top:560px;height:200px;animation-delay:-.6s" src="assets/mong/dugeun-band.png" alt="">
-    <img class="mong bob pop" style="--d:1.2;position:absolute;left:500px;top:520px;height:250px;animation-delay:-1.2s" src="assets/mong/chorong.png" alt="">
-    <div class="bub pop" style="--d:1.6;left:110px;top:470px;--tx:360px">이 코드, 말로 설명해 줄래요?</div>
+    <img class="mong bob pop" style="--d:.5;position:absolute;left:610px;top:0;height:120px" src="assets/mong/ttukttak.png" alt="">
+    <div class="bub o pop" style="--d:.9;left:200px;top:10px;--tx:330px">코드는 제가 써 드릴게요!</div>
+    <img class="mong bob pop" style="--d:.7;position:absolute;left:20px;top:650px;height:170px;animation-delay:-.6s" src="assets/mong/dugeun-band.png" alt="">
+    <img class="mong bob pop" style="--d:1.2;position:absolute;left:600px;top:575px;height:235px;animation-delay:-1.2s" src="assets/mong/chorong.png" alt="">
+    <div class="bub pop" style="--d:1.6;left:130px;top:548px;--tx:420px;white-space:normal;text-align:center;width:440px">이 문제는 어떻게 해결했나요?<br>왜 그렇게 했나요?</div>
   </div>
+  <a class="nextdeck rise" style="--d:1" href="https://greatsong.github.io/ai-ta-project-assessment/#/2">2학년 데이터 과학 발표로 →</a>
 </section>
 
-<section class="slide" id="s2" data-sec="40">
-  <h2 class="rise" style="--d:.1">AI 시대 교실에서 자주 듣는 네 가지 고민</h2>
-  <div class="roles">
-    <div class="card role r1 step"><div class="bubble">보고서는 AI가<br>멋지게 써 줬는데…<br>설명해 보라고 하면<br>자신이 없어요.</div><img class="mong bob" src="assets/mong/dugeun.png" alt=""><div class="who2">학생</div></div>
-    <div class="card role r2 step"><div class="bubble">결과물은 다들<br>훌륭한데,<br>누가 정말 이해했는지<br>알 수가 없어요.</div><img class="mong bob" style="animation-delay:-.8s" src="assets/mong/doran.png" alt=""><div class="who2">교과 선생님</div></div>
-    <div class="card role r3 step"><div class="bubble">구술평가가 답인 건 아는데,<br>서른 명 녹음을<br>다 듣고 피드백까지<br>쓰려면…</div><img class="mong bob" style="animation-delay:-1.4s" src="assets/mong/ttukttak.png" alt=""><div class="who2">평가 담당 선생님</div></div>
-    <div class="card role r4 step"><div class="bubble">우리 아이 목소리가<br>AI 회사로 간다는데,<br>정말 괜찮은<br>건가요?</div><img class="mong bob" style="animation-delay:-2s" src="assets/mong/chorong.png" alt=""><div class="who2">보호자</div></div>
-  </div>
-</section>
 
-<section class="slide" id="sFlow" data-sec="45">
-  <div class="eyebrow rise">구술평가 한 번의 흐름</div>
-  <h2 class="rise" style="--d:.1">선생님은 묻고 듣고, 받아 적기와 초안은 AI가</h2>
-  <div class="flow">
-    <div class="fstep rise" style="--d:.25"><span class="fn">1</span><b>녹음 · 루브릭</b><p>선생님 아이폰 사파리 앱<br>팀 대화 + 꼬리질문</p><em>팀당 약 3분</em></div>
-    <i class="farr rise" style="--d:.35">→</i>
-    <div class="fstep rise" style="--d:.45"><span class="fn">2</span><b>저장</b><p>구글 시트 · 드라이브(비공개)<br>끊겨도 기기에 먼저 저장</p><em>자동</em></div>
-    <i class="farr rise" style="--d:.55">→</i>
-    <div class="fstep ai rise" style="--d:.65"><span class="fn">3</span><b>받아 적기</b><p>OpenAI gpt-transcribe<br>숫자 · 용어까지</p><em>약 8초</em></div>
-    <i class="farr rise" style="--d:.75">→</i>
-    <div class="fstep ai rise" style="--d:.85"><span class="fn">4</span><b>피드백 초안</b><p>인터뷰에서 보인 강점 1~2<br>다음 단계 가이드 2~3</p><em>약 15초</em></div>
-    <i class="farr rise" style="--d:.95">→</i>
-    <div class="fstep me rise" style="--d:1.05"><span class="fn">5</span><b>선생님 확인</b><p>읽고 고친 문안만 학생에게<br>점수는 언제나 선생님</p><em>사람이 마지막</em></div>
-  </div>
-  <div class="fbot rise" style="--d:1.3">
-    <img class="mong bob" src="assets/mong/doran.png" alt="">
-    <div class="fsay"><b>저장부터 초안까지 30초 안팎</b><span>초안에는 점수 · 등급 · 학생 이름을 쓰지 않음 · AI가 쓴 문장은 선생님이 고친 뒤에만 학생에게</span></div>
-  </div>
-</section>
-
-<section class="slide" id="sPast" data-sec="90" data-menu="past">
-  <div class="top">
-    <div><span class="role-chip pro rise"><img class="mong" src="assets/mong/mongsil.png" alt="">지난 구술 다시 듣기<span class="star">★</span></span>
-      <h2 class="rise" style="--d:.1">같은 팀의 두 번의 구술, 무엇이 달라졌을까</h2></div>
-  </div>
-  <div class="mwrap"><div class="mlist"></div><div class="mpanel"></div></div>
-</section>
-
-<section class="slide" id="sLive" data-sec="150" data-menu="live">
-  <div class="top">
-    <div><span class="role-chip sch rise"><img class="mong" src="assets/mong/chorong.png" alt="">직접 해 보기 · 참여자 구술<span class="star">★</span></span>
-      <h2 class="rise" style="--d:.1">정확도 95%, 믿어도 될까?</h2></div>
-  </div>
-  <div class="mwrap"><div class="mlist"></div><div class="mpanel"></div></div>
-</section>
-
-<section class="slide" id="sWait" data-sec="60" data-menu="wait">
-  <div class="top">
-    <div><span class="role-chip tam rise"><img class="mong" src="assets/mong/gori.png" alt="">피드백이 오는 동안<span class="star">★</span></span>
-      <h2 class="rise" style="--d:.1">저장하고 30초, 그동안 한 팀 더 듣기</h2></div>
-  </div>
-  <div class="mwrap"><div class="mlist"></div><div class="mpanel"></div></div>
-</section>
-
-<section class="slide" id="sImpact" data-sec="45">
-  <div class="eyebrow rise">무엇이 달라지나</div>
-  <h2 class="rise" style="--d:.1">AI를 써도, 이해하지 못한 것은 설명할 수 없음</h2>
-  <div class="imp">
-    <div class="card icard rise" style="--d:.3"><span class="iw">학생</span><b>외운 말 → 자기 말</b>
-      <div class="grow"><div><span>떡볶이연구소 ①</span><i style="--w:44%"></i><em>4 / 9</em></div><div><span>떡볶이연구소 ②</span><i class="up" style="--w:100%"></i><em>9 / 9</em></div></div>
-      <p>피드백을 받은 팀이 빈칸을 직접 확인하고, AI가 추천한 모델도 직접 비교해 고름</p></div>
-    <div class="card icard rise" style="--d:.45"><span class="iw g">선생님</span><b>받아 적기 · 초안은 30초</b>
-      <div class="tsplit"><div class="ts1"><small>예전</small><span>녹음 다시 듣기 · 받아 적기 · 피드백 쓰기</span></div><div class="ts2"><small>이제</small><span>묻고 · 듣고 · 고치기</span></div></div>
-      <p>선생님 시간은 질문과 피드백을 고치는 일에. 점수는 선생님이 매김</p></div>
-    <div class="card icard rise" style="--d:.6"><span class="iw p">평가</span><b>결과물보다 이해를</b>
-      <div class="qline"><span>"KNN 대체법이 뭔지 쉽게 설명해 줄래요?"</span><i>꼬리질문 하나가 이해를 드러냄</i></div>
-      <p>AI 시대에 맞는 과정 평가 · 학생이 AI 제안을 검증한 장면은 강점으로 기록</p></div>
-  </div>
-</section>
-
-<section class="slide" id="sSafe" data-sec="45">
-  <div class="eyebrow rise">학생 자료를 지키는 방법</div>
-  <h2 class="rise" style="--d:.1">동의 · 안내 · 삭제, 그리고 사람이 마지막</h2>
-  <div class="safe">
-    <div class="card sc rise" style="--d:.2"><span class="sk" style="background:var(--blue-s);color:var(--blue)">동의</span><b>학생 · 보호자 전원 동의</b><p>녹음 · 보관 · AI 처리 · 공개 저장소를 나눠 받음(동의서) · 동의하지 않을 권리 안내</p></div>
-    <div class="card sc rise" style="--d:.3"><span class="sk" style="background:var(--purple-s);color:var(--purple)">국외 이전</span><b>OpenAI(미국)로 가는 것을 안내</b><p>받아 적기 · 피드백 초안 · 이전 항목 · 시기 · 방법 · 보유 기간을 처리방침에 적음</p></div>
-    <div class="card sc rise" style="--d:.4"><span class="sk" style="background:var(--green-s);color:var(--green)">학습 안 함</span><b>API 자료는 모델 학습에 쓰이지 않음</b><p>받아 적기 요청은 OpenAI에 남지 않음 · 피드백 초안 요청은 남용 점검용으로 최대 30일</p></div>
-    <div class="card sc rise" style="--d:.5"><span class="sk" style="background:var(--orange-s);color:var(--orange)">업체 약관</span><b>Gemini는 쓰지 않음</b><p>Gemini API · Vertex AI 약관이 만 18세 미만 대상 서비스에 쓰지 못하게 함 → 고등학생 수업이라 OpenAI로</p></div>
-    <div class="card sc rise" style="--d:.6"><span class="sk" style="background:#eef2f7;color:#334155">보관 · 삭제</span><b>학교 Google Workspace 시트 · 드라이브(비공개)</b><p>성적 확정 · 이의 신청 기간이 끝나면 녹음 일괄 삭제, 받아 적은 글만 남김</p></div>
-    <div class="card sc rise" style="--d:.7"><span class="sk" style="background:#fde8ef;color:#be185d">심의</span><b>학교운영위원회 심의를 거쳐 운영</b><p>정규 수업 수행평가 도구 · AI 초안은 선생님이 읽고 고친 뒤에만 학생에게</p></div>
-  </div>
-</section>
-
-<section class="slide" id="s11" data-sec="20">
-  <div class="vhead">
-    <div class="v1 rise" style="--d:.15">AI 시대의 평가는,</div>
-    <div class="v2 pop" style="--d:.55">결과물이 아니라 설명하는 힘으로</div>
-  </div>
-  <div class="crew rise" style="--d:.9">
-    <div class="cbub">"지금처럼 물어보면<br>알겠네요!"</div>
-    <div class="crow"><img class="mong cheer" style="--w:-0.0s" src="assets/mong/chorong.png" alt=""><img class="mong cheer" style="--w:-0.5s" src="assets/mong/ttukttak.png" alt=""><img class="mong cheer" style="--w:-1.0s" src="assets/mong/arong.png" alt=""><img class="mong cheer" style="--w:-1.5s" src="assets/mong/doran.png" alt=""><img class="mong cheer" style="--w:-0.3s" src="assets/mong/mongsil.png" alt=""><img class="mong cheer" style="--w:-0.8s" src="assets/mong/eunha.png" alt=""><img class="mong cheer" style="--w:-1.3s" src="assets/mong/gori.png" alt=""><img class="mong cheer" style="--w:-0.6s" src="assets/mong/dugeun.png" alt=""></div>
-  </div>
-</section>
-
-<section class="slide" id="s12" data-sec="10">
-  <div class="thx">
-    <img class="hero pop" style="--d:.1" src="assets/mong/hero.png" alt="학교 앞에 모인 두근이와 친구들">
-    <div class="t1 rise" style="--d:.35">AI 시대의 수업과 평가</div>
-    <div class="t2 pop" style="--d:.6">감사합니다! :)</div>
-  </div>
-</section>
 
 </div>
 
 <div id="nav"><div data-go="-1"></div><div></div><div data-go="1"></div></div>
 <div id="hud"><i></i></div>
-<div id="meta"><span id="timer" title="T: 타이머 다시 시작">0:00</span><span id="count">1 / 17</span></div>
+<div id="meta"><span id="timer" title="T: 타이머 다시 시작">0:00</span><span id="count">1 / 8</span></div>
 <div id="help">← → 장 넘기기 · ↑ ↓ 장 안의 단계 · F 전체 화면 · N 대본 · 화면을 누르면 크게</div>
 <div id="notes"></div>
 <div id="lightbox"><div><img alt=""><p></p></div></div>

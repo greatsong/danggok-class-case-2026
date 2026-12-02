@@ -194,3 +194,10 @@
 #vVoice .bridge span{padding:10px 22px;border-radius:999px;background:#fff;border:2px solid var(--line)}
 #vVoice .bridge i{font-style:normal;color:var(--mute)}
 #vVoice .bridge img{height:74px}
+
+/* 2학년 제목 장 · 학생 노트북의 신경망 그래프 */
+.sect .laptop.ml{width:680px;height:420px}
+.sect .laptop.ml .scr{left:40px;width:600px;height:375px;padding:0;border-width:12px;background:#080c1c}
+.sect .laptop.ml .scr canvas{display:block;width:100%;height:100%}
+.sect .laptop.ml .base{top:375px;width:680px}
+.nextdeck{position:absolute;right:88px;bottom:30px;font:800 22px "Pretendard",sans-serif;color:var(--green);background:var(--green-s);border:2px solid #bfe6cb;padding:10px 20px;border-radius:999px;text-decoration:none;z-index:6}
